@@ -1,0 +1,7 @@
+.browser-profile/
+.chrome-profile/
+.chrome-profile-volvo-parts-giant/
+.chrome-profile-volvo-oempartsonline/
+__pycache__/
+*.py[cod]
+*_results.xlsx
