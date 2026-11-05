@@ -135,7 +135,7 @@ class VolvoOEMPartsOnlineCrawlerTests(unittest.TestCase):
         self.assertEqual(resolve_column(sheet, "B", 1), (2, 2))
         workbook.close()
 
-    def test_workbook_read_write_and_resume(self):
+    def test_workbook_read_write_and_duplicate_resume_fans_out_completed_result(self):
         with TemporaryDirectory() as directory:
             input_path = Path(directory) / "parts.xlsx"
             workbook = Workbook()
@@ -154,7 +154,8 @@ class VolvoOEMPartsOnlineCrawlerTests(unittest.TestCase):
             result_book.close()
             results, pending = prepare_crawl_rows(["30788490", "30788490"], load_results(output_path))
             self.assertEqual(results[0][3], "success")
-            self.assertEqual(pending, [(1, "30788490")])
+            self.assertEqual(results[1][1:], results[0][1:])
+            self.assertEqual(pending, [])
 
 
 if __name__ == "__main__":

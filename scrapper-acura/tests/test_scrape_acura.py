@@ -174,14 +174,15 @@ Due to manufacturer supply shortage, this item isn't currently available for ord
             workbook.close()
             self.assertEqual(read_oem_values(path, None, "OEM Number", 1), ["17220-5J2-A00"])
 
-    def test_duplicate_oems_remain_separate_and_resume_by_occurrence(self):
+    def test_completed_duplicate_oem_fans_out_without_pending_lookup(self):
         saved = [
             ("17220-5J2-A00", 38.20, date(2026, 10, 9), "success"),
             ("17220-5J2-A00", None, date(2026, 10, 9), "not_found"),
         ]
         results, pending = prepare_crawl_rows(["17220-5J2-A00", "17220-5J2-A00"], saved)
         self.assertEqual(results[0][1:], saved[0][1:])
-        self.assertEqual(pending, [(1, "17220-5J2-A00")])
+        self.assertEqual(results[1][1:], saved[0][1:])
+        self.assertEqual(pending, [])
 
     def test_resume_recrawls_success_status_without_msrp(self):
         saved = [("60260TGVA00ZZ", None, date(2026, 10, 9), "success")]

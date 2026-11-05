@@ -164,14 +164,15 @@ Ships in 1-2 Business Days"""
             workbook.close()
             self.assertEqual(read_oem_values(path, None, "OEM Number", 1), ["06L115562B"])
 
-    def test_duplicate_oems_resume_by_occurrence(self):
+    def test_completed_duplicate_oem_fans_out_without_pending_lookup(self):
         saved = [
             ("06L115562B", 17.15, date(2026, 10, 9), "success"),
             ("06L115562B", None, date(2026, 10, 9), "not_found"),
         ]
         results, pending = prepare_crawl_rows(["06L115562B", "06L115562B"], saved)
         self.assertEqual(results[0][1:], saved[0][1:])
-        self.assertEqual(pending, [(1, "06L115562B")])
+        self.assertEqual(results[1][1:], saved[0][1:])
+        self.assertEqual(pending, [])
 
     def test_success_without_msrp_is_recrawled(self):
         saved = [("06L115562B", None, date(2026, 10, 9), "success")]

@@ -129,11 +129,12 @@ class VolvoCrawlerTests(unittest.TestCase):
             self.assertEqual(tuple(cell.value for cell in saved_book.active[1]), ("OEM Number", "MSRP", "Date", "Status"))
             saved_book.close()
 
-    def test_resume_skips_successful_occurrences_only(self):
+    def test_completed_duplicate_oem_fans_out_without_pending_lookup(self):
         saved = [("30659531", 119.95, date(2026, 10, 15), "success")]
         results, pending = prepare_crawl_rows(["30659531", "30659531"], saved)
         self.assertEqual(results[0][3], "success")
-        self.assertEqual(pending, [(1, "30659531")])
+        self.assertEqual(results[1][1:], results[0][1:])
+        self.assertEqual(pending, [])
 
 
 if __name__ == "__main__":

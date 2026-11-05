@@ -352,28 +352,30 @@ class CrawlerHelpersTests(unittest.TestCase):
         self.assertFalse(status_is_complete("msrp_not_found"))
         self.assertFalse(status_is_complete("error: TimeoutError"))
 
-    def test_duplicate_oems_are_crawled_as_separate_rows(self):
+    def test_duplicate_oems_queue_one_lookup_per_group(self):
         results, pending = prepare_crawl_rows(
             ["1K0123456A", "1K0123456A"],
             [],
         )
         self.assertEqual(len(results), 2)
-        self.assertEqual(pending, [(0, "1K0123456A"), (1, "1K0123456A")])
+        self.assertEqual(pending, [(0, "1K0123456A")])
 
-    def test_duplicate_resume_matches_successes_by_occurrence(self):
+    def test_completed_duplicate_oem_fans_out_without_pending_lookup(self):
         saved = [
             ("1K0123456A", 10.0, date(2026, 10, 1), "success"),
             ("1K0123456A", None, date(2026, 10, 1), "not_found"),
         ]
         results, pending = prepare_crawl_rows(["1K0123456A", "1K0123456A"], saved)
         self.assertEqual(results[0][1:], saved[0][1:])
-        self.assertEqual(pending, [(1, "1K0123456A")])
+        self.assertEqual(results[1][1:], saved[0][1:])
+        self.assertEqual(pending, [])
 
-    def test_duplicate_rows_from_old_deduplicated_results_get_crawled(self):
+    def test_duplicate_rows_from_old_deduplicated_results_fan_out_saved_result(self):
         saved = [("1K0123456A", 10.0, date(2026, 10, 1), "success")]
         results, pending = prepare_crawl_rows(["1K0123456A", "1K0123456A"], saved)
         self.assertEqual(results[0][3], "success")
-        self.assertEqual(pending, [(1, "1K0123456A")])
+        self.assertEqual(results[1][1:], results[0][1:])
+        self.assertEqual(pending, [])
 
     def test_parse_msrp_reads_currency_and_thousands_separator(self):
         self.assertEqual(parse_msrp("Toyota Genuine #90915-YZZN1\nMSRP $6.57"), 6.57)

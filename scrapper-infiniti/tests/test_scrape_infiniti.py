@@ -98,7 +98,7 @@ MSRP $99.99"""
         self.assertEqual(resolve_column(sheet, "B", 1), (2, 2))
         workbook.close()
 
-    def test_workbook_read_save_and_resume(self):
+    def test_workbook_read_save_and_duplicate_resume_fans_out_completed_result(self):
         with TemporaryDirectory() as directory:
             path = Path(directory) / "parts.xlsx"
             workbook = Workbook()
@@ -118,7 +118,8 @@ MSRP $99.99"""
             saved_book.close()
             results, pending = prepare_crawl_rows(["15208-9E01A", "15208-9E01A"], loaded)
             self.assertEqual(results[0][3], "success")
-            self.assertEqual(pending, [(1, "15208-9E01A")])
+            self.assertEqual(results[1][1:], results[0][1:])
+            self.assertEqual(pending, [])
 
 
 if __name__ == "__main__":

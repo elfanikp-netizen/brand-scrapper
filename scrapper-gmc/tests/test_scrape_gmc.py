@@ -49,19 +49,20 @@ class GmcCrawlerTests(unittest.TestCase):
         self.assertFalse(status_is_complete("not_found"))
         self.assertFalse(status_is_complete("msrp_not_found"))
 
-    def test_duplicate_oems_are_queued_as_separate_input_rows(self):
+    def test_duplicate_oems_queue_one_lookup_per_group(self):
         results, pending = prepare_crawl_rows(["12690512", "12690512"], [])
         self.assertEqual(len(results), 2)
-        self.assertEqual(pending, [(0, "12690512"), (1, "12690512")])
+        self.assertEqual(pending, [(0, "12690512")])
 
-    def test_resume_matches_duplicate_results_by_occurrence(self):
+    def test_completed_duplicate_oem_fans_out_without_pending_lookup(self):
         saved = [
             ("12690512", 51.92, date(2026, 10, 1), "success"),
             ("12690512", None, date(2026, 10, 1), "not_found"),
         ]
         results, pending = prepare_crawl_rows(["12690512", "12690512"], saved)
         self.assertEqual(results[0][1:], saved[0][1:])
-        self.assertEqual(pending, [(1, "12690512")])
+        self.assertEqual(results[1][1:], saved[0][1:])
+        self.assertEqual(pending, [])
 
     def test_output_status_round_trip(self):
         with TemporaryDirectory() as directory:

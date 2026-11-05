@@ -125,19 +125,20 @@ MSRP $999.99"""
             workbook.close()
             self.assertEqual(read_oem_values(path, None, "OEM Number", 1), ["0K2A1-09-000"])
 
-    def test_duplicate_oems_are_queued_as_separate_rows(self):
+    def test_duplicate_oems_queue_one_lookup_per_group(self):
         results, pending = prepare_crawl_rows(["0K2A1-09-000", "0K2A1-09-000"], [])
         self.assertEqual(len(results), 2)
-        self.assertEqual(pending, [(0, "0K2A1-09-000"), (1, "0K2A1-09-000")])
+        self.assertEqual(pending, [(0, "0K2A1-09-000")])
 
-    def test_resume_matches_duplicate_results_by_occurrence(self):
+    def test_completed_duplicate_oem_fans_out_without_pending_lookup(self):
         saved = [
             ("0K2A1-09-000", 30.06, date(2026, 10, 6), "success"),
             ("0K2A1-09-000", None, date(2026, 10, 6), "not_found"),
         ]
         results, pending = prepare_crawl_rows(["0K2A1-09-000", "0K2A1-09-000"], saved)
         self.assertEqual(results[0][1:], saved[0][1:])
-        self.assertEqual(pending, [(1, "0K2A1-09-000")])
+        self.assertEqual(results[1][1:], saved[0][1:])
+        self.assertEqual(pending, [])
 
     def test_save_and_load_results_round_trip(self):
         with TemporaryDirectory() as directory:

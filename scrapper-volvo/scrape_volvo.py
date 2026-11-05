@@ -404,7 +404,38 @@ def prepare_crawl_rows(oem_values: list[object], previous: list[tuple[object, fl
         else:
             results.append(prior if prior else (part, None, date.today(), "pending"))
             pending.append((row_index, part))
-    return results, pending
+    pending_by_oem = {}
+    for row_index, part in pending:
+        pending_by_oem.setdefault(normalize_part_number(part), (row_index, part))
+    grouped_pending = []
+    seen_oems = set()
+    for row_index, part in enumerate(oem_values):
+        key = normalize_part_number(part)
+        if key in seen_oems:
+            continue
+        seen_oems.add(key)
+        complete = next(
+            (results[index] for index, value in enumerate(oem_values)
+             if normalize_part_number(value) == key and results[index][3].casefold().startswith("success")),
+            None,
+        )
+        if complete is not None:
+            fan_out_result(results, oem_values, part, complete)
+        elif key in pending_by_oem:
+            grouped_pending.append(pending_by_oem[key])
+    return results, grouped_pending
+
+
+def fan_out_result(
+    results: list[tuple[object, float | None, date, str]],
+    oem_values: list[object],
+    oem_number: object,
+    result: tuple[object, float | None, date, str],
+) -> None:
+    key = normalize_part_number(oem_number)
+    for row_index, input_oem in enumerate(oem_values):
+        if normalize_part_number(input_oem) == key:
+            results[row_index] = (input_oem, result[1], result[2], result[3])
 
 
 def find_chrome(custom_path: Path | None = None) -> Path | None:
@@ -520,7 +551,7 @@ def main() -> int:
                 except Exception as error:
                     print(f"  Crawl failed for {part!s}: {error}")
                     price, status = None, f"error: {type(error).__name__}: {error}"
-                results[row_index] = (part, price, date.today(), status)
+                fan_out_result(results, oem_values, part, (part, price, date.today(), status))
                 save_results(output_path, results)
         finally:
             if browser is not None and not keep_open:

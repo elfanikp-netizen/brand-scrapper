@@ -217,10 +217,10 @@ MSRP $999.99"""
             workbook.close()
             self.assertEqual(read_oem_values(path, None, "OEM Number", 1), ["12030-2N100"])
 
-    def test_duplicate_oems_are_queued_as_separate_rows(self):
+    def test_duplicate_oems_queue_one_lookup_per_group(self):
         results, pending = prepare_crawl_rows(["12030-2N100", "12030-2N100"], [])
         self.assertEqual(len(results), 2)
-        self.assertEqual(pending, [(0, "12030-2N100"), (1, "12030-2N100")])
+        self.assertEqual(pending, [(0, "12030-2N100")])
 
     def test_save_and_load_results_round_trip(self):
         with TemporaryDirectory() as directory:
