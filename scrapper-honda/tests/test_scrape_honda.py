@@ -17,6 +17,7 @@ from scrape_honda import (
     product_status,
     save_results,
     status_is_complete,
+    wait_for_msrp_text,
     wait_for_human_verification,
 )
 
@@ -47,6 +48,13 @@ class HondaCrawlerTests(unittest.TestCase):
         self.assertEqual(parse_msrp("$23.58\nSave\n$7.42\n23.9% off\nMSRP $31.00"), 31.00)
         self.assertEqual(parse_msrp("MSRP $31.00"), 31.00)
         self.assertIsNone(parse_msrp("$21.76 Available from multiple sellers"))
+
+    def test_wait_for_msrp_text_waits_for_visible_labeled_price(self):
+        page = Mock()
+        wait_for_msrp_text(page)
+        page.get_by_text.return_value.first.wait_for.assert_called_once_with(
+            state="visible", timeout=2_500
+        )
 
     def test_product_url_matches_requested_honda_oem(self):
         self.assertTrue(

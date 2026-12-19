@@ -24,21 +24,41 @@ from scrape_nissan import (
     read_oem_values,
     resolve_column,
     save_results,
-    should_retry_crawl,
     status_is_complete,
     wait_for_human_verification,
+    wait_for_product_msrp,
 )
 
 
 class NissanCrawlerTests(unittest.TestCase):
-    def test_full_search_is_disabled_by_default(self):
+    def test_missing_msrp_waits_no_longer_than_ten_seconds(self):
+        page = Mock()
+        product = Mock()
+        product.count.return_value = 1
+        product.is_visible.return_value = True
+        product.inner_text.return_value = "Nissan 12030-2N100 Air Cleaner"
+        page.locator.return_value = product
+        clock = [0.0]
+
+        def advance_clock(milliseconds):
+            clock[0] += milliseconds / 1_000
+
+        page.wait_for_timeout.side_effect = advance_clock
+        with patch("scrape_nissan.time.monotonic", side_effect=lambda: clock[0]):
+            result = wait_for_product_msrp(page)
+
+        self.assertEqual(result, "Nissan 12030-2N100 Air Cleaner")
+        self.assertEqual(clock[0], 10.0)
+
+    def test_attempt_option_is_not_available(self):
         with patch("sys.argv", ["scrape_nissan.py", "--input", "parts.xlsx", "--column", "A"]):
-            self.assertFalse(parse_args().attempt_on_search)
+            self.assertEqual(parse_args().column, "A")
         with patch(
             "sys.argv",
             ["scrape_nissan.py", "--input", "parts.xlsx", "--column", "A", "--attempt-on-search"],
         ):
-            self.assertTrue(parse_args().attempt_on_search)
+            with self.assertRaises(SystemExit):
+                parse_args()
 
     def test_missing_suggestion_submits_search_once(self):
         page = Mock()
@@ -192,11 +212,6 @@ MSRP $999.99"""
         self.assertFalse(status_is_complete("not_found"))
         self.assertFalse(status_is_complete("msrp_not_found"))
         self.assertFalse(status_is_complete("error: TimeoutError"))
-
-    def test_should_retry_crawl_only_for_non_not_found_statuses(self):
-        self.assertFalse(should_retry_crawl("not_found", attempt_on_search=False))
-        self.assertTrue(should_retry_crawl("not_found", attempt_on_search=True))
-        self.assertFalse(should_retry_crawl("success", attempt_on_search=True))
 
     def test_resolve_column_supports_header_and_excel_letter(self):
         workbook = Workbook()

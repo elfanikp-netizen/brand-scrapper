@@ -35,6 +35,8 @@ SEARCH_INPUT_SELECTORS = (
 CDP_PORT = 9235
 MAX_CRAWL_ATTEMPTS = 3
 OUTPUT_HEADERS = ("OEM Number", "MSRP", "Date", "Status")
+MSRP_TEXT_PATTERN = re.compile(r"\bMSRP\b\s*\$\s*[0-9]", re.IGNORECASE)
+MSRP_WAIT_TIMEOUT_MS = 2_500
 
 
 class HumanVerificationError(RuntimeError):
@@ -226,6 +228,15 @@ def is_matching_product_page(page: Page, oem_number: object) -> bool:
     return product_page_matches_oem(page.url, body_text, oem_number)
 
 
+def wait_for_msrp_text(page: Page) -> None:
+    try:
+        page.get_by_text(MSRP_TEXT_PATTERN).first.wait_for(
+            state="visible", timeout=MSRP_WAIT_TIMEOUT_MS
+        )
+    except PlaywrightTimeoutError:
+        pass
+
+
 def matching_product_link(page: Page, oem_number: object) -> Locator | None:
     expected = normalize_part_number(oem_number)
     links = page.locator('a[href*="/oem-parts/"]')
@@ -310,6 +321,7 @@ def crawl_msrp(page: Page, oem_number: object, challenge_failures: list[str]) ->
         print(f"  No matching Honda product page found for {oem_number!s}.")
         return None, "not_found"
 
+    wait_for_msrp_text(page)
     detail_text = page.locator("body").inner_text(timeout=15_000)
     price = parse_msrp(detail_text)
     if price is None:

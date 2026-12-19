@@ -28,7 +28,6 @@ from playwright.sync_api import (
 SITE_URL = "https://www.nissanpartsdeal.com/"
 SEARCH_INPUT_SELECTOR = 'input[placeholder="Search by Part Number, Part Name, or Vehicle"]'
 CDP_PORT = 9238
-MAX_CRAWL_ATTEMPTS = 3
 OUTPUT_HEADERS = ("OEM Number", "MSRP", "Date", "Status")
 MSRP_PATTERN = re.compile(
     r"\bMSRP(?:\s+Price)?\b\s*(?:\([^)]*\))?\s*:??\s*\$?\s*([0-9][0-9,]*(?:\.\d{1,2})?)",
@@ -280,7 +279,7 @@ def wait_for_product_detail(page: Page, timeout_seconds: float = 20) -> bool:
         page.wait_for_timeout(min(250, max(1, int(remaining * 1_000))))
 
 
-def wait_for_product_msrp(page: Page, timeout_seconds: float = 20) -> str:
+def wait_for_product_msrp(page: Page, timeout_seconds: float = 10) -> str:
     product = page.locator("body")
     price_container = page.locator("div.pn-price-wrap")
     deadline = time.monotonic() + timeout_seconds
@@ -348,7 +347,6 @@ def crawl_msrp(
     page: Page,
     oem_number: object,
     challenge_failures: list[str],
-    attempt_on_search: bool = False,
 ) -> tuple[float | None, str]:
     dismiss_blocking_popups(page)
     search_box = find_search_box(page)
@@ -472,12 +470,6 @@ def status_is_complete(status: str) -> bool:
         re.IGNORECASE,
     )
     return bool(replacement_match and re.search(r"\d", replacement_match.group(1)))
-
-
-def should_retry_crawl(status: str, attempt_on_search: bool = False) -> bool:
-    if status_is_complete(status):
-        return False
-    return not (status == "not_found" and not attempt_on_search)
 
 
 def prepare_crawl_rows(
@@ -615,12 +607,6 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--output", type=Path, help="Output workbook (default: <input>_results.xlsx).")
     parser.add_argument("--sheet", help="Worksheet name (default: active worksheet).")
     parser.add_argument("--chrome-path", type=Path, help="Path to installed Google Chrome executable.")
-    parser.add_argument(
-        "--attempt-on-search",
-        action=argparse.BooleanOptionalAction,
-        default=False,
-        help="Submit full search when no exact suggestion appears (default: disabled).",
-    )
     crawl_mode = parser.add_mutually_exclusive_group()
     crawl_mode.add_argument(
         "--resume",
@@ -730,35 +716,20 @@ def main() -> int:
                 print(f"Crawl stopped: {error}", file=sys.stderr)
                 return 1
             for index, (row_index, oem_number) in enumerate(pending_oems, start=1):
-                for attempt in range(1, MAX_CRAWL_ATTEMPTS + 1):
-                    print(
-                        f"[{index}/{len(pending_oems)}] Searching {oem_number!s} "
-                        f"(attempt {attempt}/{MAX_CRAWL_ATTEMPTS})"
-                    )
-                    try:
-                        msrp, status = crawl_msrp(
-                            page,
-                            oem_number,
-                            challenge_failures,
-                            attempt_on_search=args.attempt_on_search,
-                        )
-                    except HumanVerificationError as error:
-                        print(f"Crawl stopped: {error}", file=sys.stderr)
-                        return 1
-                    except Exception as error:
-                        print(f"  Crawl failed for {oem_number!s}: {error}")
-                        msrp = None
-                        status = f"error: {type(error).__name__}: {error}"
+                print(f"[{index}/{len(pending_oems)}] Searching {oem_number!s}")
+                try:
+                    msrp, status = crawl_msrp(page, oem_number, challenge_failures)
+                except HumanVerificationError as error:
+                    print(f"Crawl stopped: {error}", file=sys.stderr)
+                    return 1
+                except Exception as error:
+                    print(f"  Crawl failed for {oem_number!s}: {error}")
+                    msrp = None
+                    status = f"error: {type(error).__name__}: {error}"
 
-                    result_row = (oem_number, msrp, date.today(), status)
-                    fan_out_result(results, oem_values, result_row[0], result_row)
-                    save_results(output_path, results)
-
-                    if not should_retry_crawl(status, args.attempt_on_search):
-                        break
-                    if attempt < MAX_CRAWL_ATTEMPTS:
-                        print(f"  Status {status!r} is not successful; retrying shortly.")
-                        page.wait_for_timeout(1_500)
+                result_row = (oem_number, msrp, date.today(), status)
+                fan_out_result(results, oem_values, result_row[0], result_row)
+                save_results(output_path, results)
         finally:
             if browser is not None:
                 try:

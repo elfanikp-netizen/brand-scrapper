@@ -21,13 +21,11 @@ python scrape_nissan.py --input .\parts.xlsx --column B --output .\nissan-prices
 
 Row 1 is treated as the header by default. Use `--header-row 0` for a headerless sheet or `--sheet "Sheet1"` to select a worksheet. The default output is `<input>_results.xlsx` with `OEM Number`, `MSRP`, `Date`, and `Status` columns. Duplicate OEMs are retained as separate rows, and the workbook is saved after each part.
 
-The crawler resumes from an existing output by default. Successful rows (`success` or `success_superseded: ...`) are skipped. It clicks an exact matching product suggestion when available; otherwise it stops with `not_found` because full-search retries are disabled by default. Use `--attempt-on-search` to submit a full search and retry unsuccessful results up to three times. Use `--start-over` to recrawl every input row:
+The crawler resumes from an existing output by default. Successful rows (`success` or `success_superseded: ...`) are skipped. Each pending OEM is searched once, and its result is saved before moving on. Failed, missing-MSRP, and not-found results are not retried automatically. Use `--start-over` to recrawl every input row:
 
 ```powershell
 python scrape_nissan.py --input .\parts.xlsx --column "OEM Number" --resume
 python scrape_nissan.py --input .\parts.xlsx --column "OEM Number" --start-over
-python scrape_nissan.py --input .\parts.xlsx --column "OEM Number" --attempt-on-search
-python scrape_nissan.py --input .\parts.xlsx --column "OEM Number" --no-attempt-on-search
 ```
 
 If full search opens a results page, the crawler selects the result that matches the requested OEM.
