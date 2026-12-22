@@ -1,6 +1,6 @@
-2026/10/07-09:55:36.440 aec68 Reusing MANIFEST C:\ELFANI\scrapper-brand\scrapper-nissan\.chrome-profile\Default\Local Storage\leveldb/MANIFEST-000001
-2026/10/07-09:55:36.441 aec68 Recovering log #4
-2026/10/07-09:55:36.444 aec68 Reusing old log C:\ELFANI\scrapper-brand\scrapper-nissan\.chrome-profile\Default\Local Storage\leveldb/000004.log 
-2026/10/07-09:55:44.068 b1818 Level-0 table #8: started
-2026/10/07-09:55:44.074 b1818 Level-0 table #8: 12480 bytes OK
-2026/10/07-09:55:44.078 b1818 Delete type=0 #4
+2026/12/20-22:03:48.616 658b4 Reusing MANIFEST C:\ELFANI\scrapper-brand\scrapper-nissan\.chrome-profile\Default\Local Storage\leveldb/MANIFEST-000001
+2026/12/20-22:03:48.617 658b4 Recovering log #25
+2026/12/20-22:03:48.620 658b4 Reusing old log C:\ELFANI\scrapper-brand\scrapper-nissan\.chrome-profile\Default\Local Storage\leveldb/000025.log 
+2026/12/20-22:05:50.164 78674 Level-0 table #28: started
+2026/12/20-22:05:50.169 78674 Level-0 table #28: 16665 bytes OK
+2026/12/20-22:05:50.170 78674 Delete type=0 #25
